@@ -4,26 +4,29 @@
 body{margin:0;background:#000;color:#8fa0b6;font:13px monospace}
 video{width:100vw;height:100vh;object-fit:contain}
 #l{position:fixed;bottom:8px;left:8px;background:#000a;padding:6px 10px;border-radius:6px;white-space:pre}
+#f{position:fixed;top:8px;right:8px;background:#2f6df6;color:#fff;border:0;border-radius:8px;padding:10px 14px;font:600 13px monospace;display:none}
 </style>
 <video id=v autoplay playsinline></video><div id=l>boot...</div>
+<button id=f>FLIP</button>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const ID=new URLSearchParams(location.search).get('id');
-const v=document.getElementById('v'),l=document.getElementById('l');
+const v=document.getElementById('v'),l=document.getElementById('l'),fb=document.getElementById('f');
 if(!ID){ l.textContent='no ?id= in the URL'; }
-let peer;
+let peer,dc=null;
 function boot(){
   l.textContent='connecting as '+ID+' ...';
   peer=new Peer(ID,{debug:1});
   peer.on('open',()=>{ l.textContent='LISTENING as '+ID; });
-  peer.on('error',e=>{
-    l.textContent='err: '+e.type+'  (retrying)';
-    setTimeout(()=>{ try{peer.destroy();}catch(_){}, boot(); },2500);
-  });
+  peer.on('error',e=>{ l.textContent='err: '+e.type+'  (retrying)';
+    setTimeout(()=>{ try{peer.destroy();}catch(_){} boot(); },2500); });
   peer.on('disconnected',()=>{ l.textContent='lost, reconnecting'; try{peer.reconnect();}catch(_){ boot(); } });
-  peer.on('call',c=>{ l.textContent='LIVE'; c.answer(); c.on('stream',st=>{ v.srcObject=st; v.play(); }); });
-  peer.on('connection',d=>d.on('data',m=>{ if(m&&m.t==='loc') l.textContent='LIVE  '+m.lat.toFixed(5)+', '+m.lon.toFixed(5); }));
+  peer.on('call',c=>{ l.textContent='LIVE'; fb.style.display='block'; c.answer();
+    c.on('stream',st=>{ v.srcObject=st; v.play(); }); });
+  peer.on('connection',d=>{ dc=d;
+    d.on('data',m=>{ if(m&&m.t==='loc') l.textContent='LIVE  '+m.lat.toFixed(5)+', '+m.lon.toFixed(5); }); });
 }
 boot();
-document.body.onclick=()=>{ v.muted=false; };
+document.body.onclick=e=>{ if(e.target.id!=='f') v.muted=false; };
+fb.onclick=()=>{ try{ dc.send({t:'flip'}); }catch(_){} };
 </script>
