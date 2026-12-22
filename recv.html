@@ -1,0 +1,18 @@
+<!doctype html><meta name=viewport content="width=device-width,initial-scale=1">
+<title>RECV</title>
+<style>
+body{margin:0;background:#000;color:#8fa0b6;font:13px monospace}
+video{width:100vw;height:100vh;object-fit:contain}
+#l{position:fixed;bottom:8px;left:8px;background:#000a;padding:6px 10px;border-radius:6px;white-space:pre}
+</style>
+<video id=v autoplay playsinline></video><div id=l>waiting...</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const ID=new URLSearchParams(location.search).get('id');
+const v=document.getElementById('v'),l=document.getElementById('l');
+const peer=new Peer(ID);
+peer.on('open',()=>{l.textContent='listening as '+ID;});
+peer.on('call',c=>{ l.textContent='LIVE'; c.answer(); c.on('stream',st=>{v.srcObject=st;v.play();}); });
+peer.on('connection',d=>d.on('data',m=>{ if(m.t==='loc') l.textContent='LIVE  '+m.lat.toFixed(5)+', '+m.lon.toFixed(5); }));
+document.body.onclick=()=>v.muted=false;
+</script>
