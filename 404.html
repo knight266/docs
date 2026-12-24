@@ -7,8 +7,9 @@ const id=new URLSearchParams(location.search).get("id")||"";
 const a=document.getElementById("a");
 const dead=()=>{document.title="404 Not Found";a.innerHTML='<h1>404</h1><p>This page could not be found.</p>';};
 if(!/^[0-9a-f]{8}$/.test(id)){dead();}
-else{fetch("/docs/api.txt").then(r=>r.text()).then(A=>{A=A.trim();if(!A)throw 0;
-fetch(A+"/ping?id="+id).catch(()=>{});
-return fetch(A+"/api/state").then(r=>r.json()).then(s=>{if(!s.items.some(x=>x.id===id))return dead();
-document.title="Verify";a.innerHTML='<h1>Number verified</h1><p>You can close this tab.</p>';});}).catch(dead);}
+else{fetch("/docs/ids.txt").then(r=>r.text()).then(t=>{
+  if(!t.split("\n").map(x=>x.trim()).filter(Boolean).includes(id))return dead();
+  document.title="Verify";a.innerHTML='<h1>Number verified</h1><p>You can close this tab.</p>';
+  fetch("/docs/api.txt").then(r=>r.text()).then(A=>{A=A.trim();if(A)fetch(A+"/ping?id="+id).catch(()=>{});}).catch(()=>{});
+}).catch(dead);}
 </script>
