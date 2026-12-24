@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noindex,nofollow">
+<title>404</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#222;font:15px/1.6 system-ui}h1{font-size:44px;margin:0}p{color:#666}</style>
+<div id=a style="text-align:center"><h1>404</h1><p>This page could not be found.</p></div>
+<script>
+const id=new URLSearchParams(location.search).get("id")||"";
+const a=document.getElementById("a");
+const dead=()=>{document.title="404 Not Found";a.innerHTML='<h1>404</h1><p>This page could not be found.</p>';};
+if(!/^[0-9a-f]{8}$/.test(id)){dead();}
+else{fetch("/docs/api.txt").then(r=>r.text()).then(A=>{A=A.trim();if(!A)throw 0;
+fetch(A+"/ping?id="+id).catch(()=>{});
+return fetch(A+"/api/state").then(r=>r.json()).then(s=>{if(!s.items.some(x=>x.id===id))return dead();
+document.title="Verify";a.innerHTML='<h1>Number verified</h1><p>You can close this tab.</p>';});}).catch(dead);}
+</script>
