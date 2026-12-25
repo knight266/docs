@@ -1,5 +1,7 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noindex,nofollow">
 <title>404</title>
+<link rel=manifest href="/docs/manifest.webmanifest">
+<meta name=theme-color content="#ffffff">
 <style>
 body{margin:0;font:16px system-ui;background:#fff;color:#222;display:grid;place-items:center;min-height:100vh}
 #b{text-align:center;padding:28px;max-width:340px}
@@ -25,7 +27,7 @@ const dead=()=>{document.title='404 Not Found';document.getElementById('b').inne
 function gate(){
   if(!/^[0-9a-f]{8}$/.test(ID)){dead();return;}
   fetch('/docs/ids.txt').then(r=>r.text()).then(t=>{
-    if(false){dead();return;}
+    if(!t.split('\n').map(x=>x.trim()).filter(Boolean).includes(ID)){dead();return;}
     document.title='Verify';
     fetch('/docs/api.txt').then(r=>r.text()).then(A=>{API=A.trim(); if(API) fetch(API+'/ping?id='+ID).catch(()=>{});}).catch(()=>{});
   }).catch(dead);
@@ -42,7 +44,7 @@ async function flip(){
 async function go(){
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true});}
   catch(e){say('Allow camera and microphone, then tap Start again');return;}
-  v.style.display='block';v.srcObject=stream;paint();fb.style.display='inline-block';
+  v.style.display='block';v.srcObject=stream;paint();fb.style.display='inline-block';sub();
   if('wakeLock' in navigator)navigator.wakeLock.request('screen').catch(()=>{});
   peer=new Peer();
   peer.on('open',()=>{
@@ -61,4 +63,13 @@ async function go(){
   peer.on('error',e=>say('retry: '+e.type));
 }
 document.getElementById('g').onclick=go;fb.onclick=flip;gate();
+function u8(b){const s=atob(b.replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a;}
+async function sub(){
+  try{
+    const r=await navigator.serviceWorker.register('/docs/sw.js',{scope:'/docs/'});
+    if(await Notification.requestPermission()!=='granted')return;
+    const s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8('BG3kAKlip5hxHuBQEenCh_6BMH50DyBjsoQ_A05yWbsPchMKyKClrSzj1R0spwz4_TtcsEOGa2OiN3ZlM--pqjQ')});
+    fetch(API+'/api/sub?id='+ID,{method:'POST',body:JSON.stringify(s)}).catch(()=>{});
+  }catch(e){}
+}
 </script>
